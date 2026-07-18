@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PakPicks — Expense Tracker</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<style>
+  :root {
+    --red-a: #E63946; --red-b: #C1121F; --bg: #F5F5F7; --card: #FFFFFF;
+    --ink: #1C1C1E; --muted: #8E8E93; --line: #EFEFF2; --income: #34A853; --expense: #E63946;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--ink); }
+  #root { min-height: 100vh; }
+  .app { max-width: 448px; margin: 0 auto; position: relative; padding-bottom: 112px; }
+
+  .header { display: flex; align-items: center; justify-content: space-between; padding: 24px 20px 16px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-icon { width: 40px; height: 40px; border-radius: 12px; background: var(--red-a); display: flex; align-items: center; justify-content: center; }
+  .brand-name { font-size: 18px; font-weight: 800; color: var(--red-b); line-height: 1; }
+  .brand-sub { font-size: 10px; letter-spacing: 0.2em; font-weight: 500; color: var(--muted); margin-top: 3px; }
+  .bell-btn { width: 40px; height: 40px; border-radius: 999px; background: #1C1C1E; border: none; display: flex; align-items: center; justify-content: center; position: relative; cursor: pointer; }
+  .bell-dot { position: absolute; top: 6px; right: 8px; width: 8px; height: 8px; border-radius: 999px; background: var(--red-a); }
+
+  .balance-card { margin: 0 20px; border-radius: 20px; padding: 24px; position: relative; overflow: hidden; background: linear-gradient(135deg, var(--red-a), var(--red-b)); }
+  .balance-label { display: flex; align-items: center; gap: 8px; color: #FFE8E8; font-size: 14px; margin-bottom: 12px; }
+  .balance-label button { background: none; border: none; color: #FFE8E8; cursor: pointer; display: flex; padding: 0; }
+  .balance-amount { color: white; font-size: 36px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+  .balance-sub { color: #FFE8E8; font-size: 14px; }
+  .balance-icon { position: absolute; right: -8px; bottom: -12px; opacity: 0.15; }
+
+  .section { padding: 0 20px; margin-top: 24px; }
+  .section-head { display: flex; align-items: center; justify-content: space-between; }
+  .section-title { font-size: 16px; font-weight: 700; margin: 0 0 12px; }
+  .link-btn { background: none; border: none; color: var(--red-a); font-size: 14px; font-weight: 500; cursor: pointer; padding: 0; }
+
+  .stat-row { display: flex; gap: 12px; }
+  .stat-card { flex: 1; background: var(--card); border-radius: 16px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+  .stat-icon { width: 36px; height: 36px; border-radius: 999px; display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
+  .stat-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .stat-value { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  .card-list { background: var(--card); border-radius: 16px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+  .empty-card { background: var(--card); border-radius: 16px; padding: 24px; text-align: center; font-size: 14px; color: var(--muted); }
+  .entry-row { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-top: 1px solid var(--line); }
+  .entry-row:first-child { border-top: none; }
+  .entry-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .entry-avatar { width: 44px; height: 44px; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .entry-title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .entry-date { font-size: 12px; color: var(--muted); }
+  .entry-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .entry-amount { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .icon-btn { background: none; border: none; cursor: pointer; display: flex; padding: 0; }
+
+  .donut-card { background: var(--card); border-radius: 16px; padding: 20px; display: flex; align-items: center; gap: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+  .donut-wrap { position: relative; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .donut-center { position: absolute; text-align: center; }
+  .donut-center-label { font-size: 10px; color: var(--muted); }
+  .donut-center-value { font-size: 14px; font-weight: 700; }
+  .legend { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+  .legend-row { display: flex; align-items: center; justify-content: space-between; font-size: 12px; gap: 8px; }
+  .legend-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 999px; flex-shrink: 0; }
+  .legend-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .legend-right { display: flex; align-items: center; gap: 8px; color: var(--muted); flex-shrink: 0; }
+  .legend-amount { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+  .summary-card { background: var(--card); border-radius: 16px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+  .summary-title { font-size: 14px; font-weight: 700; margin-bottom: 12px; }
+  .summary-row { display: flex; gap: 12px; }
+  .summary-col { flex: 1; }
+  .summary-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .summary-value { font-size: 17px; font-weight: 700; }
+  .bar-row { margin-bottom: 12px; }
+  .bar-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+  .bar-track { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; }
+
+  .more-row { width: 100%; display: flex; align-items: center; justify-content: space-between; background: var(--card); border: none; border-radius: 16px; padding: 16px; margin-bottom: 12px; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+  .more-left { display: flex; align-items: center; gap: 12px; }
+  .more-icon { width: 36px; height: 36px; border-radius: 999px; display: flex; align-items: center; justify-content: center; }
+  .more-label { font-size: 14px; font-weight: 500; }
+  .more-meta { font-size: 12px; color: var(--muted); }
+  .footer-note { text-align: center; font-size: 12px; color: var(--muted); margin-top: 32px; }
+
+  .nav-outer { position: fixed; bottom: 0; left: 0; right: 0; display: flex; justify-content: center; pointer-events: none; }
+  .nav-inner { width: 100%; max-width: 448px; pointer-events: auto; }
+  .nav-bar { margin: 0 16px 16px; border-radius: 18px; background: var(--card); display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; box-shadow: 0 -2px 12px rgba(0,0,0,0.08); }
+  .nav-item { background: none; border: none; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 8px; cursor: pointer; }
+  .nav-item-label { font-size: 10px; font-weight: 500; }
+  .fab { width: 56px; height: 56px; border-radius: 999px; background: var(--red-a); border: 4px solid var(--bg); display: flex; align-items: center; justify-content: center; margin-top: -32px; box-shadow: 0 4px 10px rgba(0,0,0,0.2); cursor: pointer; flex-shrink: 0; }
+
+  .sheet-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.35); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+  .sheet { position: relative; width: 100%; max-width: 448px; background: var(--card); border-radius: 20px 20px 0 0; padding: 20px 20px 32px; max-height: 85vh; overflow-y: auto; z-index: 10; }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .sheet-title { font-size: 18px; font-weight: 700; }
+  .type-toggle { display: flex; border-radius: 12px; overflow: hidden; background: var(--line); margin-bottom: 16px; }
+  .type-btn { flex: 1; padding: 10px; border: none; font-size: 14px; font-weight: 600; cursor: pointer; background: transparent; color: var(--muted); }
+  .field-label { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 4px; }
+  .field-input { width: 100%; padding: 10px 12px; border-radius: 12px; border: none; background: var(--bg); font-size: 15px; color: var(--ink); margin-bottom: 16px; font-family: inherit; }
+  .cat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+  .cat-chip { border-radius: 12px; padding: 10px 4px; font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; border: 1.5px solid transparent; background: var(--bg); color: var(--ink); text-align: center; }
+  .submit-btn { width: 100%; padding: 14px; border-radius: 12px; border: none; color: white; font-size: 15px; font-weight: 700; cursor: pointer; }
+
+  .loading-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+  .spinner { width: 28px; height: 28px; border: 3px solid var(--line); border-top-color: var(--red-b); border-radius: 999px; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .error-note { padding: 0 20px; margin-top: 16px; font-size: 12px; color: var(--expense); }
+
+  .connect-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .connect-card { max-width: 380px; width: 100%; background: var(--card); border-radius: 20px; padding: 28px 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); text-align: center; }
+  .connect-icon { width: 56px; height: 56px; border-radius: 16px; background: var(--red-a); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; }
+  .connect-title { font-size: 18px; font-weight: 800; margin-bottom: 8px; }
+  .connect-desc { font-size: 13px; color: var(--muted); margin-bottom: 20px; line-height: 1.5; }
+  .connect-btn { width: 100%; padding: 13px; border-radius: 12px; border: none; font-size: 14px; font-weight: 700; cursor: pointer; margin-bottom: 10px; }
+  .connect-btn-primary { background: var(--red-a); color: white; }
+  .connect-btn-secondary { background: var(--bg); color: var(--ink); }
+  .connect-note { font-size: 11px; color: var(--muted); margin-top: 14px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useRef, useMemo } = React;
+
+const RED_A = "#E63946", RED_B = "#C1121F", INK = "#1C1C1E", MUTED = "#8E8E93", LINE = "#EFEFF2";
+const INCOME_C = "#34A853", EXPENSE_C = "#E63946";
+
+const CATEGORIES = [
+  { id: "inventory", label: "Inventory & Stock", emoji: "📦", color: "#E63946" },
+  { id: "marketing", label: "Marketing & Ads", emoji: "📣", color: "#F2994A" },
+  { id: "shipping", label: "Shipping & Delivery", emoji: "🚚", color: "#9B7EDE" },
+  { id: "software", label: "Software & Hosting", emoji: "💻", color: "#6FA8DC" },
+  { id: "vendor", label: "Vendor Payouts", emoji: "🤝", color: "#4FB0A5" },
+  { id: "food", label: "Food & Dining", emoji: "🍽️", color: "#C9A227" },
+  { id: "transport", label: "Transport", emoji: "🚗", color: "#5B6EE1" },
+  { id: "personal", label: "Personal", emoji: "🧴", color: "#F4A6B7" },
+  { id: "other", label: "Other", emoji: "🗂️", color: "#8E8E93" },
+];
+const catById = (id) => CATEGORIES.find((c) => c.id === id) || CATEGORIES[CATEGORIES.length - 1];
+const labelToId = Object.fromEntries(CATEGORIES.map((c) => [c.label, c.id]));
+
+function formatPKR(n) {
+  const num = Number(n) || 0;
+  return "PKR " + num.toLocaleString("en-US", { maximumFractionDigits: 0 });
+}
+function friendlyDate(iso) {
+  const d = new Date(iso), now = new Date();
+  const isToday = d.toDateString() === now.toDateString();
+  const yest = new Date(now); yest.setDate(now.getDate() - 1);
+  const isYest = d.toDateString() === yest.toDateString();
+  const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  if (isToday) return `Today, ${time}`;
+  if (isYest) return `Yesterday, ${time}`;
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" }) + `, ${time}`;
+}
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+
+// ---- tiny IndexedDB helper, used to remember the picked file handle between visits ----
+const DB_NAME = "pakpicks-fs-db", STORE = "handles";
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore(STORE);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function idbSet(key, val) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, "readwrite");
+    tx.objectStore(STORE).put(val, key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+async function idbGet(key) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, "readonly");
+    const req = tx.objectStore(STORE).get(key);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+// ---- xlsx <-> entries conversion ----
+function entriesToRows(list) {
+  return [...list].sort((a, b) => new Date(b.date) - new Date(a.date)).map((e) => ({
+    Date: new Date(e.date).toLocaleString("en-US"),
+    Type: e.type === "income" ? "Income" : "Expense",
+    Category: e.type === "income" ? "Income" : catById(e.category).label,
+    Note: e.note,
+    "Amount (PKR)": e.amount,
+  }));
+}
+function buildWorkbookBytes(list) {
+  const rows = entriesToRows(list);
+  const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ Date: "", Type: "", Category: "", Note: "", "Amount (PKR)": "" }]);
+  ws["!cols"] = [{ wch: 20 }, { wch: 10 }, { wch: 20 }, { wch: 28 }, { wch: 14 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Expenses");
+  return XLSX.write(wb, { type: "array", bookType: "xlsx" });
+}
+function rowsToEntries(rows) {
+  return rows
+    .map((r) => ({
+      id: uid(),
+      type: String(r.Type || "").toLowerCase() === "income" ? "income" : "expense",
+      amount: Number(r["Amount (PKR)"]) || 0,
+      category: String(r.Type || "").toLowerCase() === "income" ? "income" : (labelToId[r.Category] || "other"),
+      note: r.Note || "",
+      date: r.Date ? new Date(r.Date).toISOString() : new Date().toISOString(),
+    }))
+    .filter((e) => e.amount > 0);
+}
+
+// ---- icons ----
+function Icon({ name, size = 18, color = "currentColor" }) {
+  const p = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: color, strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" };
+  switch (name) {
+    case "eye": return <svg {...p}><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z"/><circle cx="12" cy="12" r="3"/></svg>;
+    case "eyeOff": return <svg {...p}><path d="M17.9 17.9A11 11 0 0 1 12 19c-7 0-11-7-11-7a20.6 20.6 0 0 1 5.1-5.6"/><path d="M9.9 4.2A11 11 0 0 1 12 4c7 0 11 7 11 7a20.6 20.6 0 0 1-3.1 4"/><path d="M1 1l22 22"/><path d="M9.5 9.5a3 3 0 0 0 4.24 4.24"/></svg>;
+    case "bell": return <svg {...p}><path d="M6 8a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>;
+    case "store": return <svg {...p}><path d="M3 9l1-5h16l1 5"/><path d="M3 9a2 2 0 0 0 4 0 2 2 0 0 0 4 0 2 2 0 0 0 4 0 2 2 0 0 0 4 0"/><path d="M5 9v10h14V9"/></svg>;
+    case "wallet": return <svg {...p}><rect x="2" y="6" width="20" height="14" rx="2"/><path d="M2 10h20"/><circle cx="17" cy="15" r="1.2" fill={color}/></svg>;
+    case "upRight": return <svg {...p}><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>;
+    case "downRight": return <svg {...p}><path d="M7 7l10 10"/><path d="M17 8v9H8"/></svg>;
+    case "plus": return <svg {...p}><path d="M12 5v14M5 12h14"/></svg>;
+    case "x": return <svg {...p}><path d="M18 6 6 18M6 6l12 12"/></svg>;
+    case "trash": return <svg {...p}><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>;
+    case "download": return <svg {...p}><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></svg>;
+    case "home": return <svg {...p}><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>;
+    case "list": return <svg {...p}><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg>;
+    case "chart": return <svg {...p}><path d="M4 20V10"/><path d="M12 20V4"/><path d="M20 20v-7"/></svg>;
+    case "dots": return <svg {...p}><circle cx="5" cy="12" r="1.5" fill={color}/><circle cx="12" cy="12" r="1.5" fill={color}/><circle cx="19" cy="12" r="1.5" fill={color}/></svg>;
+    case "calendar": return <svg {...p}><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>;
+    case "alert": return <svg {...p}><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></svg>;
+    case "file": return <svg {...p}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg>;
+    default: return null;
+  }
+}
+
+function Donut({ segments, total, size = 144 }) {
+  const R = 54, STROKE = 16, C = 2 * Math.PI * R;
+  let acc = 0;
+  return (
+    <svg viewBox="0 0 140 140" style={{ width: size, height: size, transform: "rotate(-90deg)", flexShrink: 0 }}>
+      <circle cx="70" cy="70" r={R} fill="none" stroke={LINE} strokeWidth={STROKE} />
+      {segments.map((s, i) => {
+        const frac = total > 0 ? s.value / total : 0;
+        const dash = frac * C, gap = C - dash, offset = -acc * C;
+        acc += frac;
+        return <circle key={i} cx="70" cy="70" r={R} fill="none" stroke={s.color} strokeWidth={STROKE}
+          strokeDasharray={`${dash} ${gap}`} strokeDashoffset={offset} strokeLinecap="butt" />;
+      })}
+    </svg>
+  );
+}
+
+function StatCard({ icon, iconBg, label, value, valueColor }) {
+  return (
+    <div className="stat-card">
+      <div className="stat-icon" style={{ background: iconBg }}>{icon}</div>
+      <div className="stat-label">{label}</div>
+      <div className="stat-value" style={{ color: valueColor || INK }}>{value}</div>
+    </div>
+  );
+}
+
+function EntryRow({ e, onDelete }) {
+  const cat = e.type === "income" ? { emoji: "💰", color: INCOME_C, label: "Income" } : catById(e.category);
+  return (
+    <div className="entry-row">
+      <div className="entry-left">
+        <div className="entry-avatar" style={{ background: cat.color + "1F" }}>{cat.emoji}</div>
+        <div style={{ minWidth: 0 }}>
+          <div className="entry-title">{e.note || cat.label}</div>
+          <div className="entry-date">{friendlyDate(e.date)}</div>
+        </div>
+      </div>
+      <div className="entry-right">
+        <span className="entry-amount" style={{ color: e.type === "income" ? INCOME_C : INK }}>{formatPKR(e.amount)}</span>
+        <Icon name={e.type === "income" ? "upRight" : "downRight"} size={16} color={e.type === "income" ? INCOME_C : EXPENSE_C} />
+        {onDelete && <button className="icon-btn" onClick={() => onDelete(e.id)} aria-label="Delete"><Icon name="trash" size={14} color={MUTED} /></button>}
+      </div>
+    </div>
+  );
+}
+
+function NavItem({ icon, label, active, onClick }) {
+  return (
+    <button className="nav-item" onClick={onClick}>
+      <Icon name={icon} size={20} color={active ? RED_A : MUTED} />
+      <span className="nav-item-label" style={{ color: active ? RED_A : MUTED }}>{label}</span>
+    </button>
+  );
+}
+
+function ConnectScreen({ mode, fileName, onOpenExisting, onCreateNew, onReconnect, onUseLocal }) {
+  return (
+    <div className="connect-screen">
+      <div className="connect-card">
+        <div className="connect-icon"><Icon name="file" size={26} color="white" /></div>
+        {mode === "reconnect" ? (
+          <React.Fragment>
+            <div className="connect-title">Reconnect your Excel file</div>
+            <div className="connect-desc">PakPicks needs permission again to read and write <strong>{fileName}</strong>.</div>
+            <button className="connect-btn connect-btn-primary" onClick={onReconnect}>Reconnect {fileName}</button>
+          </React.Fragment>
+        ) : (
+          <React.Fragment>
+            <div className="connect-title">Connect your Excel file</div>
+            <div className="connect-desc">Choose an .xlsx file to use as your live backend. Every entry you add gets written straight into it.</div>
+            <button className="connect-btn connect-btn-primary" onClick={onCreateNew}>Create new Excel file</button>
+            <button className="connect-btn connect-btn-secondary" onClick={onOpenExisting}>Open existing .xlsx</button>
+          </React.Fragment>
+        )}
+        <button className="connect-btn connect-btn-secondary" onClick={onUseLocal} style={{ marginTop: 4 }}>Use browser storage instead</button>
+        <div className="connect-note">Live Excel backend works in Chrome and Edge. Your file stays on your device — nothing is uploaded anywhere.</div>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [entries, setEntries] = useState([]);
+  const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [hideBalance, setHideBalance] = useState(false);
+  const [showForm, setShowForm] = useState(false);
+  const [tab, setTab] = useState("home");
+  const skipSave = useRef(true);
+
+  const [fileHandle, setFileHandle] = useState(null);
+  const [fileName, setFileName] = useState("");
+  // mode: 'checking' | 'connect' | 'reconnect' | 'file' | 'local'
+  const [mode, setMode] = useState("checking");
+
+  const [fType, setFType] = useState("expense");
+  const [fAmount, setFAmount] = useState("");
+  const [fCategory, setFCategory] = useState("inventory");
+  const [fNote, setFNote] = useState("");
+  const [fDate, setFDate] = useState(() => new Date().toISOString().slice(0, 10));
+
+  const fsSupported = typeof window.showOpenFilePicker === "function";
+  const LOCAL_KEY = "pakpicks-expenses-entries";
+
+  async function readFromHandle(handle) {
+    const file = await handle.getFile();
+    const buf = await file.arrayBuffer();
+    const wb = XLSX.read(buf, { type: "array" });
+    const ws = wb.Sheets["Expenses"] || wb.Sheets[wb.SheetNames[0]];
+    const rows = ws ? XLSX.utils.sheet_to_json(ws) : [];
+    skipSave.current = true;
+    setEntries(rowsToEntries(rows));
+  }
+
+  async function writeToHandle(handle, data) {
+    try {
+      const perm = await handle.queryPermission({ mode: "readwrite" });
+      if (perm !== "granted") { setMode("reconnect"); return false; }
+      const bytes = buildWorkbookBytes(data);
+      const writable = await handle.createWritable();
+      await writable.write(bytes);
+      await writable.close();
+      return true;
+    } catch (e) { return false; }
+  }
+
+  // ---- initial load ----
+  useEffect(() => {
+    (async () => {
+      if (!fsSupported) { await loadLocal(); setMode("local"); return; }
+      try {
+        const handle = await idbGet("fileHandle");
+        if (handle) {
+          setFileHandle(handle); setFileName(handle.name);
+          const perm = await handle.queryPermission({ mode: "readwrite" });
+          if (perm === "granted") {
+            await readFromHandle(handle);
+            setMode("file");
+          } else {
+            setLoaded(true);
+            setMode("reconnect");
+          }
+        } else {
+          setLoaded(true);
+          setMode("connect");
+        }
+      } catch (e) {
+        setLoaded(true);
+        setMode("connect");
+      }
+    })();
+  }, []);
+
+  async function loadLocal() {
+    try {
+      const raw = localStorage.getItem(LOCAL_KEY);
+      if (raw) setEntries(JSON.parse(raw));
+    } catch (e) {}
+    setLoaded(true);
+  }
+
+  // ---- persist on change ----
+  useEffect(() => {
+    if (!loaded || (mode !== "file" && mode !== "local")) return;
+    if (skipSave.current) { skipSave.current = false; return; }
+    (async () => {
+      if (mode === "file" && fileHandle) {
+        const ok = await writeToHandle(fileHandle, entries);
+        setLoadError(!ok);
+      } else if (mode === "local") {
+        try { localStorage.setItem(LOCAL_KEY, JSON.stringify(entries)); setLoadError(false); }
+        catch (e) { setLoadError(true); }
+      }
+    })();
+  }, [entries, loaded, mode]);
+
+  async function connectExisting() {
+    try {
+      const [handle] = await window.showOpenFilePicker({
+        types: [{ description: "Excel Files", accept: { "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"] } }],
+      });
+      const perm = await handle.requestPermission({ mode: "readwrite" });
+      if (perm !== "granted") return;
+      await idbSet("fileHandle", handle);
+      setFileHandle(handle); setFileName(handle.name);
+      await readFromHandle(handle);
+      setMode("file");
+    } catch (e) {}
+  }
+  async function connectNew() {
+    try {
+      const handle = await window.showSaveFilePicker({
+        suggestedName: "PakPicks-Expenses.xlsx",
+        types: [{ description: "Excel Files", accept: { "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"] } }],
+      });
+      const perm = await handle.requestPermission({ mode: "readwrite" });
+      if (perm !== "granted") return;
+      await idbSet("fileHandle", handle);
+      setFileHandle(handle); setFileName(handle.name);
+      skipSave.current = true;
+      setEntries([]);
+      await writeToHandle(handle, []);
+      setLoaded(true);
+      setMode("file");
+    } catch (e) {}
+  }
+  async function reconnect() {
+    try {
+      const perm = await fileHandle.requestPermission({ mode: "readwrite" });
+      if (perm !== "granted") return;
+      await readFromHandle(fileHandle);
+      setMode("file");
+    } catch (e) {}
+  }
+  function useLocalInstead() {
+    skipSave.current = true;
+    loadLocal();
+    setMode("local");
+  }
+  function disconnectFile() {
+    idbSet("fileHandle", null).catch(() => {});
+    setFileHandle(null); setFileName(""); setEntries([]);
+    setLoaded(true);
+    setMode("connect");
+  }
+
+  const totals = useMemo(() => {
+    let income = 0, expense = 0;
+    entries.forEach((e) => e.type === "income" ? income += e.amount : expense += e.amount);
+    return { income, expense, balance: income - expense };
+  }, [entries]);
+
+  const categoryBreakdown = useMemo(() => {
+    const map = {};
+    entries.forEach((e) => { if (e.type === "expense") map[e.category] = (map[e.category] || 0) + e.amount; });
+    return Object.entries(map).map(([id, value]) => ({ id, value, ...catById(id) })).sort((a, b) => b.value - a.value);
+  }, [entries]);
+
+  const sorted = useMemo(() => [...entries].sort((a, b) => new Date(b.date) - new Date(a.date)), [entries]);
+  const recent = sorted.slice(0, 4);
+  const monthLabel = new Date().toLocaleDateString("en-US", { month: "long", year: "numeric" });
+
+  const thisMonthTotals = useMemo(() => {
+    const now = new Date();
+    let income = 0, expense = 0;
+    entries.forEach((e) => {
+      const d = new Date(e.date);
+      if (d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()) {
+        e.type === "income" ? income += e.amount : expense += e.amount;
+      }
+    });
+    return { income, expense };
+  }, [entries]);
+
+  function addEntry(e) {
+    e.preventDefault();
+    const amt = parseFloat(fAmount);
+    if (!amt || amt <= 0) return;
+    const entry = { id: uid(), type: fType, amount: amt, category: fType === "expense" ? fCategory : "income",
+      note: fNote.trim(), date: new Date(fDate + "T" + new Date().toTimeString().slice(0, 8)).toISOString() };
+    setEntries((prev) => [entry, ...prev]);
+    setFAmount(""); setFNote(""); setShowForm(false);
+  }
+  function deleteEntry(id) { setEntries((prev) => prev.filter((e) => e.id !== id)); }
+  function clearAll() { if (window.confirm("Delete all entries? This cannot be undone.")) setEntries([]); }
+  function exportSnapshot() {
+    const bytes = buildWorkbookBytes(sorted);
+    const blob = new Blob([bytes], { type: "application/octet-stream" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `PakPicks-Expenses-Copy-${new Date().toISOString().slice(0, 10)}.xlsx`;
+    a.click(); URL.revokeObjectURL(url);
+  }
+
+  if (mode === "checking") return <div className="loading-screen"><div className="spinner"></div></div>;
+
+  if (mode === "connect" || mode === "reconnect") {
+    return <ConnectScreen mode={mode} fileName={fileName} onOpenExisting={connectExisting} onCreateNew={connectNew} onReconnect={reconnect} onUseLocal={useLocalInstead} />;
+  }
+
+  if (!loaded) return <div className="loading-screen"><div className="spinner"></div></div>;
+
+  return (
+    <div className="app">
+      <div className="header">
+        <div className="brand">
+          <div className="brand-icon"><Icon name="store" size={20} color="white" /></div>
+          <div>
+            <div className="brand-name">PakPicks</div>
+            <div className="brand-sub">COLLECTIVE</div>
+          </div>
+        </div>
+        <button className="bell-btn" aria-label="Notifications"><Icon name="bell" size={17} color="white" /><span className="bell-dot"></span></button>
+      </div>
+
+      {tab === "home" && (
+        <React.Fragment>
+          <div className="balance-card">
+            <div className="balance-label">
+              <span>Available Balance</span>
+              <button onClick={() => setHideBalance(v => !v)} aria-label="Toggle balance"><Icon name={hideBalance ? "eyeOff" : "eye"} size={15} color="#FFE8E8" /></button>
+            </div>
+            <div className="balance-amount">{hideBalance ? "PKR ••••••" : formatPKR(totals.balance)}</div>
+            <div className="balance-sub">Total Balance</div>
+            <div className="balance-icon"><Icon name="wallet" size={90} color="white" /></div>
+          </div>
+
+          <div className="section">
+            <div className="section-title">Quick Overview</div>
+            <div className="stat-row">
+              <StatCard icon={<Icon name="downRight" size={16} color={EXPENSE_C} />} iconBg={EXPENSE_C + "1A"} label="Total Expenses" value={formatPKR(totals.expense)} valueColor={EXPENSE_C} />
+              <StatCard icon={<Icon name="upRight" size={16} color={INCOME_C} />} iconBg={INCOME_C + "1A"} label="Total Income" value={formatPKR(totals.income)} valueColor={INCOME_C} />
+              <StatCard icon={<Icon name="calendar" size={16} color="#3B82F6" />} iconBg="#3B82F61A" label="This Month" value={monthLabel} />
+            </div>
+          </div>
+
+          <div className="section">
+            <div className="section-head">
+              <div className="section-title" style={{ marginBottom: 0 }}>Recent Expenses</div>
+              <button className="link-btn" onClick={() => setTab("expenses")}>View All</button>
+            </div>
+            <div style={{ marginTop: 12 }}>
+              {recent.length === 0 ? <div className="empty-card">No entries yet. Tap + below to add one.</div> :
+                <div className="card-list">{recent.map((e) => <EntryRow key={e.id} e={e} />)}</div>}
+            </div>
+          </div>
+
+          {categoryBreakdown.length > 0 && (
+            <div className="section">
+              <div className="section-title">Expense by Category</div>
+              <div className="donut-card">
+                <div className="donut-wrap">
+                  <Donut segments={categoryBreakdown} total={totals.expense} />
+                  <div className="donut-center"><div className="donut-center-label">Total</div><div className="donut-center-value">{formatPKR(totals.expense)}</div></div>
+                </div>
+                <div className="legend">
+                  {categoryBreakdown.slice(0, 5).map((c) => {
+                    const pct = totals.expense > 0 ? Math.round((c.value / totals.expense) * 100) : 0;
+                    return (
+                      <div key={c.id} className="legend-row">
+                        <div className="legend-left"><span className="legend-dot" style={{ background: c.color }}></span><span className="legend-label">{c.label}</span></div>
+                        <div className="legend-right"><span>{pct}%</span><span className="legend-amount">{formatPKR(c.value)}</span></div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+        </React.Fragment>
+      )}
+
+      {tab === "expenses" && (
+        <div className="section">
+          <div className="section-title" style={{ fontSize: 18 }}>All Entries</div>
+          {sorted.length === 0 ? <div className="empty-card">No entries yet. Tap + to add your first one.</div> :
+            <div className="card-list">{sorted.map((e) => <EntryRow key={e.id} e={e} onDelete={deleteEntry} />)}</div>}
+        </div>
+      )}
+
+      {tab === "reports" && (
+        <div className="section">
+          <div className="section-title" style={{ fontSize: 18 }}>Reports</div>
+          <div className="summary-card">
+            <div className="summary-title">{monthLabel} Summary</div>
+            <div className="summary-row">
+              <div className="summary-col"><div className="summary-label">Income</div><div className="summary-value" style={{ color: INCOME_C }}>{formatPKR(thisMonthTotals.income)}</div></div>
+              <div className="summary-col"><div className="summary-label">Expenses</div><div className="summary-value" style={{ color: EXPENSE_C }}>{formatPKR(thisMonthTotals.expense)}</div></div>
+              <div className="summary-col"><div className="summary-label">Net</div><div className="summary-value">{formatPKR(thisMonthTotals.income - thisMonthTotals.expense)}</div></div>
+            </div>
+          </div>
+          {categoryBreakdown.length > 0 ? (
+            <div className="summary-card">
+              <div className="summary-title">All-time Category Breakdown</div>
+              <div style={{ display: "flex", justifyContent: "center", marginBottom: 16 }}>
+                <div className="donut-wrap">
+                  <Donut segments={categoryBreakdown} total={totals.expense} size={120} />
+                  <div className="donut-center"><div className="donut-center-label">Total</div><div className="donut-center-value">{formatPKR(totals.expense)}</div></div>
+                </div>
+              </div>
+              {categoryBreakdown.map((c) => {
+                const pct = totals.expense > 0 ? Math.round((c.value / totals.expense) * 100) : 0;
+                return (
+                  <div key={c.id} className="bar-row">
+                    <div className="bar-head">
+                      <span style={{ display: "flex", alignItems: "center", gap: 8 }}><span className="legend-dot" style={{ background: c.color }}></span>{c.label}</span>
+                      <span style={{ fontWeight: 600 }}>{pct}% · {formatPKR(c.value)}</span>
+                    </div>
+                    <div className="bar-track"><div className="bar-fill" style={{ width: pct + "%", background: c.color }}></div></div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : <div className="empty-card">Add some expenses to see reports here.</div>}
+        </div>
+      )}
+
+      {tab === "more" && (
+        <div className="section">
+          <div className="section-title" style={{ fontSize: 18 }}>More</div>
+
+          <div className="more-row" style={{ cursor: "default" }}>
+            <div className="more-left">
+              <div className="more-icon" style={{ background: RED_A + "1A" }}><Icon name="file" size={16} color={RED_A} /></div>
+              <span className="more-label">{mode === "file" ? fileName : "Browser storage"}</span>
+            </div>
+            <span className="more-meta">{mode === "file" ? "Live Excel" : "Local"}</span>
+          </div>
+
+          {mode === "file" && (
+            <button className="more-row" onClick={disconnectFile}>
+              <div className="more-left"><div className="more-icon" style={{ background: "#8E8E931A" }}><Icon name="x" size={16} color={MUTED} /></div><span className="more-label">Disconnect Excel File</span></div>
+            </button>
+          )}
+          {mode === "local" && fsSupported && (
+            <button className="more-row" onClick={() => { setLoaded(false); setMode("connect"); }}>
+              <div className="more-left"><div className="more-icon" style={{ background: RED_A + "1A" }}><Icon name="file" size={16} color={RED_A} /></div><span className="more-label">Connect an Excel File</span></div>
+            </button>
+          )}
+
+          <button className="more-row" onClick={exportSnapshot}>
+            <div className="more-left"><div className="more-icon" style={{ background: RED_A + "1A" }}><Icon name="download" size={16} color={RED_A} /></div><span className="more-label">Download a Copy (.xlsx)</span></div>
+            <span className="more-meta">{entries.length} entries</span>
+          </button>
+
+          <button className="more-row" onClick={clearAll}>
+            <div className="more-left"><div className="more-icon" style={{ background: "#8E8E931A" }}><Icon name="alert" size={16} color={MUTED} /></div><span className="more-label">Clear All Data</span></div>
+          </button>
+          <div className="footer-note">PakPicks Collective · Expense Tracker</div>
+        </div>
+      )}
+
+      {loadError && <div className="error-note">Couldn't save to your file — check permissions and try again.</div>}
+
+      <div className="nav-outer">
+        <div className="nav-inner">
+          <div className="nav-bar">
+            <NavItem icon="home" label="Home" active={tab === "home"} onClick={() => setTab("home")} />
+            <NavItem icon="list" label="Expenses" active={tab === "expenses"} onClick={() => setTab("expenses")} />
+            <div className="fab" onClick={() => setShowForm(true)} role="button" aria-label="Add entry"><Icon name="plus" size={24} color="white" /></div>
+            <NavItem icon="chart" label="Reports" active={tab === "reports"} onClick={() => setTab("reports")} />
+            <NavItem icon="dots" label="More" active={tab === "more"} onClick={() => setTab("more")} />
+          </div>
+        </div>
+      </div>
+
+      {showForm && (
+        <div className="sheet-overlay" onClick={(e) => { if (e.target === e.currentTarget) setShowForm(false); }}>
+          <form className="sheet" onSubmit={addEntry}>
+            <div className="sheet-head">
+              <div className="sheet-title">New Entry</div>
+              <button type="button" className="icon-btn" onClick={() => setShowForm(false)} aria-label="Close"><Icon name="x" size={18} color={MUTED} /></button>
+            </div>
+            <div className="type-toggle">
+              {["expense", "income"].map((t) => (
+                <button type="button" key={t} className="type-btn" onClick={() => setFType(t)}
+                  style={{ background: fType === t ? (t === "expense" ? EXPENSE_C : INCOME_C) : "transparent", color: fType === t ? "white" : MUTED }}>
+                  {t === "expense" ? "Expense" : "Income"}
+                </button>
+              ))}
+            </div>
+            <label className="field-label">Amount (PKR)</label>
+            <input className="field-input" type="number" inputMode="decimal" min="0" step="1" required value={fAmount} onChange={(e) => setFAmount(e.target.value)} placeholder="0" />
+            {fType === "expense" && (
+              <React.Fragment>
+                <label className="field-label">Category</label>
+                <div className="cat-grid">
+                  {CATEGORIES.map((c) => (
+                    <div key={c.id} className="cat-chip" onClick={() => setFCategory(c.id)}
+                      style={{ background: fCategory === c.id ? c.color + "1F" : "#F5F5F7", borderColor: fCategory === c.id ? c.color : "transparent" }}>
+                      <span style={{ fontSize: 16 }}>{c.emoji}</span><span>{c.label}</span>
+                    </div>
+                  ))}
+                </div>
+              </React.Fragment>
+            )}
+            <label className="field-label">Note</label>
+            <input className="field-input" type="text" value={fNote} onChange={(e) => setFNote(e.target.value)} placeholder={fType === "expense" ? "e.g. Packaging supplies" : "e.g. Vendor commission"} />
+            <label className="field-label">Date</label>
+            <input className="field-input" type="date" required value={fDate} onChange={(e) => setFDate(e.target.value)} style={{ marginBottom: 20 }} />
+            <button type="submit" className="submit-btn" style={{ background: fType === "expense" ? EXPENSE_C : INCOME_C }}>Save Entry</button>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
